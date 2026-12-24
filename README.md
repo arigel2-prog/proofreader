@@ -1,10 +1,12 @@
 # Proofreader
 
-Proofread, rewrite and draft email replies **in your own style**, in Chrome and in Outlook.
+Proofread, rewrite, translate, dictate and draft email replies **in your own style**, in Chrome and in Outlook.
 
 - **Check** finds your mistakes. A free check with no AI runs as you type. An AI check can run too.
 - **Rewrite** rewords what you typed: Clearer, Firmer, Softer, Formal or Shorter.
 - **Reply** drafts a reply to the email that you are answering.
+- **Translate** works between English and Hebrew: what you wrote, or an email that you received. One email can show both languages, each in its own direction.
+- **Dictate** types what you say, as clean text in your style. English, Hebrew or both. It is off until you choose a speech service.
 - **Quick replies** adds your saved replies with one click. No AI.
 - **Check on Send** (Outlook): finds mistakes when you click Send, with a Fix button.
 
@@ -27,6 +29,24 @@ You choose how much AI to use, from none at all to your own AI key.
 Model names change often. Each choice suggests models, and you can type any model name that your provider offers.
 
 **Your key stays on your computer** (Chrome) or in your own mailbox settings (Outlook). It is sent only to the provider that you chose. Nobody else runs a server in between.
+
+## Dictation
+
+Choose a speech service in the settings:
+
+| Choice | Where the sound goes |
+| --- | --- |
+| Chrome on this computer | Nowhere. Only for languages that Chrome can download. Chrome extension only. |
+| My own speech server | To the address that you enter. Use one on your own computer to keep the sound there. |
+| Google Gemini, OpenAI, Groq | To that company, with your own key. |
+
+Proofreader never saves a recording. It shows a warning before the first recording goes to a cloud service. It cannot hide names or amounts in sound.
+
+In Chrome, dictation opens a small window, because websites do not let an extension use the microphone. Some Outlook versions block the microphone. The add-in then offers a separate window. If that is blocked too, dictate in Chrome and copy the text. Run the microphone test in the Outlook settings to check yours.
+
+## Translation
+
+The AI translates with private details hidden. Chrome can also translate on your computer, free, in the Chrome extension. Hidden names stay in their original letters. Ask a person who knows the language to check important emails.
 
 ## Privacy
 
@@ -71,6 +91,7 @@ The add-in is a small website. You host it yourself (any HTTPS static host, for 
 Notes:
 - Check on Send needs a recent Outlook (Mailbox requirement set 1.12 or newer). Classic Outlook for Windows, new Outlook and Outlook on the web support it.
 - Your organisation may block custom add-ins. An admin can allow them (Exchange admin centre > Roles > User roles > Default Role Assignment Policy > "My Custom Apps").
+- Outlook can block services on your own computer (Ollama or a speech server), because the add-in is a website. They work best in the Chrome extension.
 - In Outlook, the AI is called from the add-in page. A few providers do not allow calls from a web page. If a provider says "Cannot reach", try another provider.
 
 ## Ollama (free, on your computer)

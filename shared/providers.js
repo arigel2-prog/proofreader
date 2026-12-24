@@ -61,8 +61,9 @@
 
   AP.isLocal = function (id) { return !!AP.provider(id).local; };
 
-  function friendlyError(provider, status, message) {
-    var name = AP.provider(provider).label;
+  function friendlyError(provider, status, message) { return AP.providerError(AP.provider(provider).label, status, message); }
+
+  AP.providerError = function (name, status, message) {
     var m = message || "";
     if (status === 401 || /api key not valid|invalid api key|API_KEY_INVALID|incorrect api key|unauthori[sz]ed/i.test(m)) {
       return "Your API key is not correct for " + name + ". Open the settings and paste it again.";
@@ -73,7 +74,7 @@
     if (status === 429) return "Too many checks at once, or your limit is used up. Wait a minute and try again.";
     if (status === 529 || status >= 500) return name + " is busy. Try again in a minute.";
     return "Error " + status + (m ? ": " + m : "");
-  }
+  };
 
   async function readError(res) {
     try {

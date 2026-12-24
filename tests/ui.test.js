@@ -69,7 +69,7 @@ async function chromeTests() {
 
 function fakeOffice(store, bodyRef, session, extra) {
   return Object.assign({
-    AsyncResultStatus: { Succeeded: "s" }, CoercionType: { Html: "html", Text: "text" }, EventType: { ItemChanged: "ic" },
+    AsyncResultStatus: { Succeeded: "s" }, CoercionType: { Html: "html", Text: "text" }, EventType: { ItemChanged: "ic", DialogMessageReceived: "dm" },
     onReady: (f) => setTimeout(f, 0),
     context: {
       requirements: { isSetSupported: () => true },
@@ -97,7 +97,7 @@ function fakeOffice(store, bodyRef, session, extra) {
 
 async function outlookTests() {
   const html = fs.readFileSync(path.join(DIST, "outlook-addin/taskpane.html"), "utf8").replace(/<script[^>]*><\/script>/g, "");
-  const w = new JSDOM(html, { runScripts: "outside-only" }).window;
+  const w = new JSDOM(html, { runScripts: "outside-only", url: "https://addin.test/taskpane.html" }).window;
   const bodyRef = {
     html: "<html><body><p>hope your well . let know</p><div id=\"divRplyFwdMsg\"><p>From: Jo</p></div><p>Can you do £300k?</p></body></html>",
     text() { return "hope your well . let know\n\nFrom: Jo Bloggs\nSent: Monday\nSubject: loan\nCan you do £300k?"; }
@@ -109,11 +109,11 @@ async function outlookTests() {
   w.fetch = async (u, o) => {
     fetches.push({ u, b: JSON.parse(o.body) });
     const t = JSON.stringify(JSON.parse(o.body));
-    const ans = t.includes("draft a reply") ? { text: "Hi [NAME1],\nYes.", notes: [] } : { edits: [], flags: [] };
+    const ans = t.includes("draft a reply") ? { text: "Hi [NAME1],\nYes.", notes: [] } : t.includes("You translate") ? { text: "תודה", notes: [] } : t.includes("You turn spoken") ? { text: "Clean text.", notes: [] } : { edits: [], flags: [] };
     return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(ans) }] } }] }) };
   };
   w.Office = fakeOffice(store, bodyRef, session);
-  for (const f of ["core", "rules", "redact", "prompts", "providers", "tasks"]) w.eval(fs.readFileSync(path.join(DIST, "outlook-addin/shared", f + ".js"), "utf8"));
+  for (const f of ["core", "rules", "redact", "prompts", "providers", "tasks", "speech", "dictate"]) w.eval(fs.readFileSync(path.join(DIST, "outlook-addin/shared", f + ".js"), "utf8"));
   w.eval(fs.readFileSync(path.join(DIST, "outlook-addin/taskpane.js"), "utf8"));
   await sleep(1800);
   eq(w.document.getElementById("providerName").textContent, "Google Gemini", "outlook: old settings carried over");
@@ -138,6 +138,50 @@ async function outlookTests() {
   await sleep(10);
   w.document.querySelector(".qr").click();
   eq(bodyRef.html.includes("Received, thanks."), true, "outlook: quick reply inserted");
+
+  w.document.querySelector('[data-tab="translate"]').click();
+  await sleep(20);
+  eq(w.document.getElementById("transEmail").value.includes("Can you do £300k?"), true, "outlook: received email filled for translation");
+  w.document.getElementById("transMine").click();
+  await sleep(60);
+  w.document.querySelector("#transMineResult [data-both]").click();
+  await sleep(40);
+  eq([/dir="rtl"[^>]*>תודה/.test(bodyRef.html), bodyRef.html.includes("Hi Jo Bloggs,"), bodyRef.html.includes("Can you do £300k?")], [true, true, true], "outlook: both languages, thread kept");
+  w.document.getElementById("transTheirs").click();
+  await sleep(60);
+  eq(w.document.querySelector("#transTheirsResult .read").textContent, "תודה", "outlook: received email translated");
+
+  /* Dictation: off, then the microphone is blocked, then the separate window */
+  w.document.querySelector('[data-tab="dictate"]').click();
+  await sleep(10);
+  eq(w.document.getElementById("dictateBox").textContent.includes("Dictation is off"), true, "outlook: dictation off for new users");
+  w.document.getElementById("settingsBtn").click();
+  const sp = w.document.getElementById("speechProvider");
+  sp.value = "gemini"; sp.dispatchEvent(new w.Event("change"));
+  eq([w.document.getElementById("speechWarn").hidden, w.document.getElementById("speechKey").value], [false, "AIza-old"], "outlook: warning and the same key");
+  eq(w.eval("Proofreader.testConfig = async () => true"), w.Proofreader.testConfig, "outlook: (test stub)");
+  w.document.getElementById("saveBtn").click();
+  await sleep(1000);
+  w.document.querySelector('[data-tab="dictate"]').click();
+  eq(w.document.querySelector("#dictateBox [data-rec]"), null, "outlook: no microphone before the warning");
+  w.document.querySelector("#dictateBox [data-agree]").click();
+  await sleep(20);
+  eq(JSON.parse(store.settings).speechConsent.startsWith("gemini"), true, "outlook: the yes is saved");
+  let opened, toChild = [], onMsg, closed = false;
+  w.Office.context.ui = { displayDialogAsync: (u, o, cb) => { opened = u; cb({ status: "s", value: { addEventHandler: (t, f) => { onMsg = f; }, messageChild: (m) => toChild.push(JSON.parse(m)), close: () => { closed = true; } } }); } };
+  w.document.querySelector("#dictateBox [data-rec]").click();
+  await sleep(20);
+  w.document.querySelector("#dictateBox [data-win]").click();
+  eq([opened.endsWith("dictate.html"), /AIza/.test(opened)], [true, false], "outlook: window opens, no key in its address");
+  onMsg({ message: JSON.stringify({ type: "ready" }) });
+  eq([toChild[0].type, toChild[0].settings.speechProvider], ["settings", "gemini"], "outlook: the window gets the settings");
+  onMsg({ message: JSON.stringify({ type: "save", changes: { provider: "evil", keys: {}, speechLang: "he" } }) });
+  await sleep(10);
+  const saved = JSON.parse(store.settings);
+  eq([saved.provider, saved.speechLang, saved.keys.gemini], ["gemini", "he", "AIza-old"], "outlook: the window can change only two small settings");
+  onMsg({ message: JSON.stringify({ type: "text", text: "Dictated words." }) });
+  await sleep(20);
+  eq([bodyRef.html.includes("Dictated words."), closed], [true, true], "outlook: dictated text goes in the email and the window closes");
 }
 
 async function sendTests() {

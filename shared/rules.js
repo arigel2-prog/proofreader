@@ -92,6 +92,9 @@
       add(m.index + m[1].length, m[2] + m[3], m[3], "space");
     }
 
+    re = /([A-Za-z0-9)])( +)(,)(?=\s|$)/g;
+    while ((m = re.exec(text))) add(m.index + m[1].length, m[2] + ",", ",", "space");
+
     /* 2. Two full stops (a real ... is kept). */
     re = /([^.])\.\.(?!\.)/g;
     while ((m = re.exec(text))) add(m.index + 1, "..", ".", "punctuation");

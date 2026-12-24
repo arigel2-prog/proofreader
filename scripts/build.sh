@@ -9,21 +9,23 @@ BASE_URL="${BASE_URL%/}"
 ADDIN_ID="${ADDIN_ID:-00000000-0000-4000-8000-000000000000}"
 ADDIN_NAME="${ADDIN_NAME:-Proofreader}"
 SHARED="core.js rules.js redact.js prompts.js providers.js tasks.js"
+# Only for pages with a screen. Not in the check on Send.
+PAGES="speech.js dictate.js"
 
 rm -rf dist
 mkdir -p dist/chrome-extension/shared dist/outlook-addin/shared
 
 # Chrome extension
 cp -r chrome-extension/. dist/chrome-extension/
-for f in $SHARED; do cp "shared/$f" dist/chrome-extension/shared/; done
+for f in $SHARED $PAGES; do cp "shared/$f" dist/chrome-extension/shared/; done
 (cd dist/chrome-extension && zip -qr ../proofreader-chrome.zip .)
 
 # Outlook add-in
 cp outlook-addin/taskpane.html outlook-addin/taskpane.css outlook-addin/taskpane.js \
-   outlook-addin/launchevent.html outlook-addin/help.html outlook-addin/mictest.html outlook-addin/mictest.js dist/outlook-addin/
+   outlook-addin/launchevent.html outlook-addin/help.html outlook-addin/mictest.html outlook-addin/mictest.js outlook-addin/dictate.html outlook-addin/dictate.js dist/outlook-addin/
 cp -r outlook-addin/assets dist/outlook-addin/
 cp shared/mictest.js dist/outlook-addin/shared/
-for f in $SHARED; do cp "shared/$f" dist/outlook-addin/shared/; done
+for f in $SHARED $PAGES; do cp "shared/$f" dist/outlook-addin/shared/; done
 # The Send check runs in an older JavaScript engine in classic Outlook, so it is one file in ES2015.
 cat $(for f in $SHARED; do echo "shared/$f"; done) outlook-addin/launchevent-src.js > dist/launchevent.all.js
 npx --yes esbuild dist/launchevent.all.js --target=es2015 --outfile=dist/outlook-addin/launchevent.js --log-level=warning

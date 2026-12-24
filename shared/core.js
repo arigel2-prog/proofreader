@@ -342,9 +342,56 @@
     return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
   }
 
-  AP.textToHtml = function (text) {
-    return String(text).split("\n").map(escHtml).join("<br>");
+  /* ---------- Text direction (Hebrew is written from right to left) ---------- */
+  var RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/;
+
+  AP.hasRtl = function (t) { return RTL.test(String(t || "")); };
+
+  /* A line takes its direction from most of its letters, so an English name in a Hebrew line is fine. */
+  AP.dirOf = function (t) {
+    t = String(t || "");
+    var r = (t.match(/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/g) || []).length;
+    var l = (t.match(/[A-Za-z\u00c0-\u024f]/g) || []).length;
+    return r > l ? "rtl" : "ltr";
   };
+
+  /* Header lines, links and addresses are often in English, so they do not count. */
+  AP.isHebrew = function (t) {
+    return AP.dirOf(String(t || "").replace(/^[ \t]*(?:From|Sent|To|Cc|Bcc|Subject|Date|Importance|On [^\n]{5,160} wrote):?[^\n]*$/gim, "").replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+/g, "")) === "rtl";
+  };
+
+  AP.textToHtml = function (text, blocks) {
+    var lines = String(text).split("\n");
+    if (!blocks && !AP.hasRtl(text)) return lines.map(escHtml).join("<br>");
+    return lines.map(function (l) {
+      var d = AP.dirOf(l);
+      return '<div dir="' + d + '" style="text-align:' + (d === "rtl" ? "right" : "left") + '">' + (l.trim() ? escHtml(l) : "<br>") + "</div>";
+    }).join("");
+  };
+
+  function inRtlBlock(node, rootEl) {
+    for (var n = node; n; n = n.parentNode) {
+      if (n.nodeType === 1 && n.getAttribute("dir")) return n.getAttribute("dir").toLowerCase() === "rtl";
+      if (n === rootEl) return false;
+    }
+    return false;
+  }
+
+  /* One paragraph for each line, each with its own direction. Copies the look of the paragraph it replaces. */
+  function rtlBlocks(doc, text, like) {
+    var frag = doc.createDocumentFragment();
+    String(text).split("\n").forEach(function (l) {
+      var d = AP.dirOf(l);
+      var b = doc.createElement(like && like.tagName === "P" ? "p" : "div");
+      if (like && like.className) b.className = like.className;
+      if (like && like.getAttribute("style")) b.setAttribute("style", like.getAttribute("style"));
+      b.setAttribute("dir", d);
+      b.style.textAlign = d === "rtl" ? "right" : "left";
+      if (l.trim()) b.appendChild(doc.createTextNode(l)); else b.appendChild(doc.createElement("br"));
+      frag.appendChild(b);
+    });
+    return frag;
+  }
 
   function blockOf(node, rootEl) {
     var n = node.nodeType === 1 ? node : node.parentNode;
@@ -382,12 +429,23 @@
     var u = AP.userRange(doc, rootEl);
     if (!u) {
       var p = doc.createElement("div");
-      p.appendChild(fragmentOf(doc, newText));
+      p.appendChild(AP.hasRtl(newText) ? rtlBlocks(doc, newText) : fragmentOf(doc, newText));
       rootEl.insertBefore(p, rootEl.firstChild);
       return true;
     }
-    u.range.deleteContents();
-    u.range.insertNode(fragmentOf(doc, newText));
+    var sb = u.startBlock;
+    if (AP.hasRtl(newText) || inRtlBlock(sb, rootEl)) {
+      u.range.deleteContents();
+      if (sb !== rootEl && /^(P|DIV|H[1-6])$/.test(sb.tagName)) {
+        sb.parentNode.insertBefore(rtlBlocks(doc, newText, sb), sb);
+        if (!sb.textContent.trim() && !sb.querySelector("img,table")) sb.parentNode.removeChild(sb);
+      } else {
+        u.range.insertNode(rtlBlocks(doc, newText));
+      }
+    } else {
+      u.range.deleteContents();
+      u.range.insertNode(fragmentOf(doc, newText));
+    }
     /* Remove a block that is now empty, so no blank line is left behind. */
     var eb = u.endBlock;
     if (eb && eb !== u.startBlock && eb !== rootEl && eb.parentNode && !eb.textContent.trim() && !eb.querySelector("img,table")) {
@@ -418,7 +476,7 @@
         r.collapse(true);
         sel.addRange(r);
       }
-      ok = doc.execCommand("insertHTML", false, AP.textToHtml(newText));
+      ok = doc.execCommand("insertHTML", false, AP.textToHtml(newText, u && inRtlBlock(u.startBlock, el)));
     } catch (e) { ok = false; }
     if (!ok) ok = AP.replaceAllInDoc(doc, el, newText);
     try { el.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
