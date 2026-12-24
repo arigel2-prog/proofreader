@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.zip
+private/
+*.local.json
+proofreader-settings.json

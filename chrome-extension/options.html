@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Proofreader settings</title>
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<main>
+  <h1>Proofreader</h1>
+  <p class="lead">Checks, rewrites and drafts replies in your own style. Choose how much AI you want, from none at all to your own AI key.</p>
+
+  <section>
+    <h2>1. Your AI</h2>
+    <label for="provider">AI to use</label>
+    <select id="provider"></select>
+    <p class="hint" id="providerHelp"></p>
+
+    <div id="keyBox">
+      <label for="apiKey">API key</label>
+      <input id="apiKey" type="password" autocomplete="off">
+      <p class="hint" id="keyHint"></p>
+    </div>
+
+    <div id="baseBox">
+      <label for="baseUrl">Address of the AI service</label>
+      <input id="baseUrl" type="text" autocomplete="off" placeholder="https://.../v1">
+    </div>
+
+    <div id="modelBox">
+      <label for="model">Model</label>
+      <input id="model" type="text" list="modelList" autocomplete="off">
+      <datalist id="modelList"></datalist>
+      <p class="hint">Pick a suggestion or type any model name that your provider offers.</p>
+    </div>
+
+    <div id="chromeBox" class="box">
+      <b>Chrome on-device AI</b>
+      <p id="chromeStatus" class="hint">Checking…</p>
+      <button class="secondary" id="chromeDownload" type="button" hidden>Download the on-device AI</button>
+    </div>
+
+    <label class="cb"><input id="hidePrivate" type="checkbox"> Hide private details from a cloud AI when it rewrites or drafts (names, amounts, dates, addresses, emails, phone numbers)</label>
+
+    <div class="row">
+      <button class="primary" id="save" type="button">Save</button>
+      <button class="secondary" id="test" type="button">Save and test</button>
+    </div>
+    <div id="status"></div>
+  </section>
+
+  <section>
+    <h2>2. My style (private, stays on this computer)</h2>
+    <label for="profile">How I write</label>
+    <textarea id="profile" rows="7" placeholder="For example: I write short emails, often under 10 words. I do not use greetings. I sign off 'Kind regards' and my first name on the next line. UK English. Never add exclamation marks."></textarea>
+
+    <label for="keep">Words to keep exactly</label>
+    <textarea id="keep" rows="3" placeholder="Names, company names and terms that must never change. One per line or separated by commas."></textarea>
+
+    <label for="typos">My usual typos</label>
+    <textarea id="typos" rows="3" placeholder="One per line, like: Reagrds -> Regards"></textarea>
+    <p class="hint">The free check fixes these instantly, with no AI.</p>
+
+    <label for="signatureStarts">My signature starts with</label>
+    <textarea id="signatureStarts" rows="2" placeholder="For example your full name, if it starts your saved signature. One per line."></textarea>
+    <p class="hint">Proofreader skips your signature and the earlier emails in a thread.</p>
+
+    <label for="hideWords">Also hide these from a cloud AI</label>
+    <textarea id="hideWords" rows="2" placeholder="Client names, company names. One per line."></textarea>
+
+    <label for="mode">Default check</label>
+    <select id="mode">
+      <option value="light">Fix mistakes only</option>
+      <option value="reread">Fix mistakes and flag things that could land badly</option>
+    </select>
+  </section>
+
+  <section>
+    <h2>3. Quick replies (no AI)</h2>
+    <textarea id="quickReplies" rows="9"></textarea>
+    <p class="hint">Put a line with only <code>---</code> between replies.</p>
+  </section>
+
+  <section>
+    <h2>4. Move your settings</h2>
+    <p class="hint">Use this to copy your style, typos and quick replies to another computer. API keys are not included.</p>
+    <div class="row">
+      <button class="secondary" id="export" type="button">Export settings</button>
+      <button class="secondary" id="importBtn" type="button">Import settings</button>
+      <input id="importFile" type="file" accept="application/json" hidden>
+    </div>
+  </section>
+
+  <section class="how">
+    <h2>How to use it</h2>
+    <ol>
+      <li>Click in an email or post box. A <b>Proofread</b> button shows in the corner. A small number on it means the free check found mistakes.</li>
+      <li>Click it, or press <b>Alt+Shift+P</b>. The panel has four parts: <b>Check</b>, <b>Rewrite</b>, <b>Reply</b> and <b>Quick replies</b>.</li>
+      <li>To draft a reply, open the email (or select its text), click in your reply box, then click <b>Reply</b>.</li>
+    </ol>
+  </section>
+</main>
+<script src="shared/core.js"></script>
+<script src="shared/rules.js"></script>
+<script src="shared/redact.js"></script>
+<script src="shared/prompts.js"></script>
+<script src="shared/providers.js"></script>
+<script src="shared/tasks.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

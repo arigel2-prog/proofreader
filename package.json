@@ -1,0 +1,15 @@
+{
+  "name": "proofreader",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Proofread, rewrite and draft replies in your own style. Chrome extension and Outlook add-in.",
+  "license": "MIT",
+  "scripts": {
+    "build": "bash scripts/build.sh",
+    "test": "node tests/shared.test.js && bash scripts/build.sh && node tests/ui.test.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "jsdom": "^24.0.0"
+  }
+}

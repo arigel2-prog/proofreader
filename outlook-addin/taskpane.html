@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=Edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proofreader</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<link rel="stylesheet" href="taskpane.css">
+</head>
+<body>
+  <header>
+    <span><b>Proofreader</b><small id="providerName"></small></span>
+    <button id="settingsBtn" class="iconbtn" type="button">Settings</button>
+  </header>
+
+  <section id="main">
+    <nav class="tabs">
+      <button class="tab on" data-tab="check" type="button">Check</button>
+      <button class="tab" data-tab="rewrite" type="button">Rewrite</button>
+      <button class="tab" data-tab="reply" type="button">Reply</button>
+      <button class="tab" data-tab="quick" type="button">Quick</button>
+    </nav>
+
+    <div class="pane" data-pane="check">
+      <div id="autoStatus"></div>
+      <label class="check"><input id="reread" type="checkbox"> Also flag things that could land badly</label>
+      <button id="checkBtn" class="primary wide" type="button">Check with AI</button>
+      <div id="checkResult"></div>
+    </div>
+
+    <div class="pane" data-pane="rewrite" hidden>
+      <p class="msg">Choose a style. It rewrites what you typed, in your voice.</p>
+      <div class="chips" data-for="rewrite"></div>
+      <div id="rewriteResult"></div>
+    </div>
+
+    <div class="pane" data-pane="reply" hidden>
+      <div class="lbl">Email to reply to</div>
+      <textarea id="replyEmail" rows="5" placeholder="In a reply, the earlier email shows here. You can also paste an email."></textarea>
+      <div class="lbl">What do you want to say? (optional)</div>
+      <textarea id="replyNotes" rows="3" placeholder="For example: yes, valuation booked for Tuesday, need bank statements"></textarea>
+      <div class="lbl">Style</div>
+      <div class="chips" data-for="reply"></div>
+      <button id="replyBtn" class="primary wide" type="button">Draft reply</button>
+      <div id="replyResult"></div>
+    </div>
+
+    <div class="pane" data-pane="quick" hidden>
+      <p class="msg">Click one to add it where your cursor is. No AI is used.</p>
+      <div id="quickList"></div>
+    </div>
+  </section>
+
+  <section id="settings" hidden>
+    <h2>Your AI</h2>
+    <label for="provider">AI to use</label>
+    <select id="provider"></select>
+    <p class="hint" id="providerHelp"></p>
+    <div id="keyBox">
+      <label for="apiKey">API key</label>
+      <input id="apiKey" type="password" autocomplete="off">
+      <p class="hint" id="keyHint"></p>
+    </div>
+    <div id="baseBox">
+      <label for="baseUrl">Address of the AI service</label>
+      <input id="baseUrl" type="text" autocomplete="off">
+    </div>
+    <div id="modelBox">
+      <label for="model">Model</label>
+      <input id="model" type="text" list="modelList" autocomplete="off">
+      <datalist id="modelList"></datalist>
+    </div>
+    <label class="check"><input id="hidePrivate" type="checkbox"> Hide private details from a cloud AI when it rewrites or drafts</label>
+
+    <h2>When to check</h2>
+    <label class="check"><input id="autoCheck" type="checkbox"> Free check while I write (no AI, no cost)</label>
+    <label class="check"><input id="aiWhileWriting" type="checkbox"> Also use the AI while I write (uses credits)</label>
+    <label class="check"><input id="checkOnSend" type="checkbox"> Check my email when I click Send</label>
+
+    <h2>My style</h2>
+    <p class="hint">Saved in your mailbox settings, private to you.</p>
+    <label for="profile">How I write</label>
+    <textarea id="profile" rows="5"></textarea>
+    <label for="keep">Words to keep exactly</label>
+    <textarea id="keep" rows="2"></textarea>
+    <label for="typos">My usual typos (wrong -> right)</label>
+    <textarea id="typos" rows="2"></textarea>
+    <label for="signatureStarts">My signature starts with</label>
+    <textarea id="signatureStarts" rows="2"></textarea>
+    <label for="hideWords">Also hide these from a cloud AI</label>
+    <textarea id="hideWords" rows="2"></textarea>
+    <label for="quickReplies">Quick replies (a line with --- between them)</label>
+    <textarea id="quickReplies" rows="6"></textarea>
+
+    <label for="importFile">Import settings from a file (from the Chrome extension's Export)</label>
+    <input id="importFile" type="file" accept="application/json,.json">
+
+    <div class="rowbtns">
+      <button id="saveBtn" class="primary" type="button">Save and test</button>
+      <button id="cancelBtn" class="secondary" type="button">Back</button>
+    </div>
+    <div id="settingsStatus"></div>
+  </section>
+
+  <script src="shared/core.js"></script>
+  <script src="shared/rules.js"></script>
+  <script src="shared/redact.js"></script>
+  <script src="shared/prompts.js"></script>
+  <script src="shared/providers.js"></script>
+  <script src="shared/tasks.js"></script>
+  <script src="taskpane.js"></script>
+</body>
+</html>

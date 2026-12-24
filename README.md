@@ -1,0 +1,97 @@
+# Proofreader
+
+Proofread, rewrite and draft email replies **in your own style**, in Chrome and in Outlook.
+
+- **Check** finds your mistakes. A free check with no AI runs as you type. An AI check can run too.
+- **Rewrite** rewords what you typed: Clearer, Firmer, Softer, Formal or Shorter.
+- **Reply** drafts a reply to the email that you are answering.
+- **Quick replies** adds your saved replies with one click. No AI.
+- **Check on Send** (Outlook): finds mistakes when you click Send, with a Fix button.
+
+You choose how much AI to use, from none at all to your own AI key.
+
+## Choose your AI
+
+| Choice | Cost | Where your text goes |
+| --- | --- | --- |
+| Free rules only (no AI) | Free | Nowhere. Stays on your computer. |
+| Chrome on-device AI (Gemini Nano) | Free | Nowhere. Runs inside Chrome. Chrome extension only. Needs a fairly powerful computer. |
+| Ollama | Free | Nowhere. Runs on your computer. |
+| OpenRouter | Free tier with daily limits, or pay as you go | OpenRouter and the model provider |
+| Google Gemini | Pay as you go, cheap | Google |
+| OpenAI (GPT) | Pay as you go, cheap with mini or nano models | OpenAI |
+| Anthropic Claude | Pay as you go | Anthropic |
+| Mistral, DeepSeek, Groq | Pay as you go, cheap; some have free tiers | That provider |
+| Other (works like OpenAI) | Depends | The service that you enter |
+
+Model names change often. Each choice suggests models, and you can type any model name that your provider offers.
+
+**Your key stays on your computer** (Chrome) or in your own mailbox settings (Outlook). It is sent only to the provider that you chose. Nobody else runs a server in between.
+
+## Privacy
+
+- The free check never sends your text anywhere.
+- When a **cloud** AI rewrites or drafts, Proofreader first replaces private details with labels such as `[NAME1]`, `[AMOUNT1]`, `[DATE1]`, `[EMAIL1]`, `[PHONE1]`, `[ADDRESS1]`, `[POSTCODE1]`. The AI writes with the labels. Proofreader puts the real details back on your computer. You can turn this off, and you can add your own words to hide (client names, company names).
+- The AI **check** needs the exact text, so it sends the text as it is. If you need full privacy, use the free rules, Chrome on-device AI or Ollama.
+- Proofreader skips your saved signature and the earlier emails in a thread when it checks.
+
+See [PRIVACY.md](PRIVACY.md).
+
+## My style
+
+In the settings, under **My style**, you can describe how you write ("short emails, no greetings, UK English"), list words that must never change, list your usual typos (`Teh -> The`), and say where your signature starts. These stay private on your computer or in your mailbox. The Chrome extension can **export** them to a file, and both add-ons can **import** that file.
+
+## Install the Chrome extension
+
+1. Download `proofreader-chrome.zip` from the [Releases](../../releases) page, or build it (see below).
+2. Extract it to a folder that you keep.
+3. Go to `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and select the folder.
+4. The settings open. Choose your AI and click **Save and test**.
+
+Use: click in an email or post box. A **Proofread** button shows in the corner. A small number on it means the free check found mistakes. Click it, or press **Alt+Shift+P**.
+
+To draft a reply in Gmail or Outlook on the web: open the email, click in your reply box, open Proofreader and click **Reply**. On other sites, select the text of the email first.
+
+## Install the Outlook add-in
+
+The add-in is a small website. You host it yourself (any HTTPS static host, for example Netlify, GitHub Pages or Cloudflare Pages), then add it to Outlook.
+
+1. Make a new ID for your add-in, for example with `uuidgen` or an online GUID generator.
+2. Build it:
+   ```
+   npm install
+   BASE_URL=https://your-site.example ADDIN_ID=<your GUID> npm run build
+   ```
+3. Upload the folder `dist/outlook-addin/` to your site.
+4. In Outlook, go to **File > Manage Add-ins** (or **Get Add-ins**), then **My add-ins > Custom add-ins > Add a custom add-in > Add from URL**, and enter `https://your-site.example/manifest.xml`.
+5. Start a new email and click **Proofread** on the Message tab (or under **Apps**). Open **Settings** in the pane.
+
+Notes:
+- Check on Send needs a recent Outlook (Mailbox requirement set 1.12 or newer). Classic Outlook for Windows, new Outlook and Outlook on the web support it.
+- Your organisation may block custom add-ins. An admin can allow them (Exchange admin centre > Roles > User roles > Default Role Assignment Policy > "My Custom Apps").
+- In Outlook, the AI is called from the add-in page. A few providers do not allow calls from a web page. If a provider says "Cannot reach", try another provider.
+
+## Ollama (free, on your computer)
+
+1. Install Ollama from ollama.com and download a model, for example `ollama pull llama3.2`.
+2. Allow Proofreader to reach it. Set the environment variable `OLLAMA_ORIGINS` before Ollama starts, for example `chrome-extension://*,https://your-site.example`, then restart Ollama.
+3. In Proofreader, choose **Ollama** and the model name.
+
+## Build and test
+
+```
+npm install
+npm test        # logic tests, a build, and UI tests with a fake Chrome and a fake Outlook
+npm run build   # makes dist/
+```
+
+Project layout:
+
+- `shared/` the code that both add-ons use: free rules, privacy filter, prompts, AI providers, tasks.
+- `chrome-extension/` the Chrome extension.
+- `outlook-addin/` the Outlook add-in. `manifest.template.xml` becomes `manifest.xml` in the build.
+- `tests/` tests.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
