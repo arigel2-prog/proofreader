@@ -25,6 +25,7 @@
     ".head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#1f4e5f;color:#fff}",
     ".head b{font-size:14px}.head small{opacity:.8;font-size:11.5px;margin-left:6px}",
     ".x{background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 2px}",
+    ".gear{background:none;border:1px solid rgba(255,255,255,.6);border-radius:6px;color:#fff;font-size:12px;cursor:pointer;padding:2px 8px;margin-right:10px;vertical-align:2px}",
     ".tabs{display:flex;border-bottom:1px solid #e3e8ea}",
     ".tab{flex:1;padding:9px 4px;border:0;border-bottom:2px solid transparent;background:#fff;cursor:pointer;font-size:12.5px;color:#4b5a5f}",
     ".tab.on{border-bottom-color:#1f4e5f;color:#1f4e5f;font-weight:700}",
@@ -205,7 +206,7 @@
     ensureUi();
     var label = settings ? settings.providerLabel : "";
     panel.innerHTML =
-      '<div class="head"><span><b>Proofreader</b><small>' + esc(label) + '</small></span><button class="x" type="button" title="Close">\u00d7</button></div>' +
+      '<div class="head"><span><b>Proofreader</b><small>' + esc(label) + '</small></span><span><button class="gear" data-settings type="button">Settings</button><button class="x" type="button" title="Close">\u00d7</button></span></div>' +
       '<div class="tabs">' +
       [["check", "Check"], ["rewrite", "Rewrite"], ["reply", "Reply"], ["quick", "Quick replies"]].map(function (t) {
         return '<button class="tab' + (tab === t[0] ? " on" : "") + '" data-tab="' + t[0] + '" type="button">' + t[1] + "</button>";
@@ -477,9 +478,9 @@
     if (!msg || msg.action !== "open") return;
     if (msg.fromShortcut && !document.hasFocus()) return;
     var el = editableRoot(deepActive()) || currentEl;
-    if (!el) return;
-    currentEl = el;
     ensureUi();
+    if (!el) { shell('<div class="msg">Click in a text box first. Then open Proofreader again.</div>'); return; }
+    currentEl = el;
     placeButton();
     openPanel("check");
   });

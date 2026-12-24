@@ -121,9 +121,20 @@
 
   $("save").addEventListener("click", function () { save().then(function () { show("Saved.", true); }); });
 
+  /* A custom AI address needs access to that one address. Chrome asks the person. */
+  function askForAddress() {
+    if ($("provider").value !== "custom") return Promise.resolve(true);
+    var origin;
+    try { origin = new URL($("baseUrl").value.trim()).origin + "/*"; } catch (e) { return Promise.resolve(true); }
+    return chrome.permissions.request({ origins: [origin] }).catch(function () { return false; });
+  }
+
   $("test").addEventListener("click", function () {
     show("Testing\u2026", true);
-    save().then(function (d) {
+    askForAddress().then(function (allowed) {
+      if (!allowed) throw new Error("Chrome needs your permission to use that address. Click Save and test again, then click Allow.");
+      return save();
+    }).then(function (d) {
       var cfg = AP.activeConfig(d);
       if (cfg.kind === "none") { show("Saved. The free rules need no test.", true); return; }
       var p = AP.provider(cfg.provider);

@@ -20,8 +20,9 @@ for f in $SHARED; do cp "shared/$f" dist/chrome-extension/shared/; done
 
 # Outlook add-in
 cp outlook-addin/taskpane.html outlook-addin/taskpane.css outlook-addin/taskpane.js \
-   outlook-addin/launchevent.html outlook-addin/help.html dist/outlook-addin/
+   outlook-addin/launchevent.html outlook-addin/help.html outlook-addin/mictest.html outlook-addin/mictest.js dist/outlook-addin/
 cp -r outlook-addin/assets dist/outlook-addin/
+cp shared/mictest.js dist/outlook-addin/shared/
 for f in $SHARED; do cp "shared/$f" dist/outlook-addin/shared/; done
 # The Send check runs in an older JavaScript engine in classic Outlook, so it is one file in ES2015.
 cat $(for f in $SHARED; do echo "shared/$f"; done) outlook-addin/launchevent-src.js > dist/launchevent.all.js

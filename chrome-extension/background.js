@@ -57,16 +57,36 @@ chrome.runtime.onInstalled.addListener(function (details) {
   if (details.reason === "install") chrome.runtime.openOptionsPage();
 });
 
-chrome.action.onClicked.addListener(function () { chrome.runtime.openOptionsPage(); });
+/* On the email sites in the manifest, the button is always there.
+   On any other site, Proofreader is added only when you click its icon, use the shortcut
+   or use the right-click menu. Chrome gives access to that one tab only (activeTab). */
+var FILES = ["shared/core.js", "shared/rules.js", "content.js"];
+
+async function openOn(tab, frameId, fromShortcut) {
+  if (!tab || !tab.id) return;
+  var msg = { action: "open", fromShortcut: !!fromShortcut };
+  var target = frameId ? { tabId: tab.id, frameIds: [frameId] } : { tabId: tab.id };
+  try {
+    /* content.js stops at once if it already runs in the page. */
+    await chrome.scripting.executeScript({ target: target, files: FILES });
+  } catch (e) {
+    /* Chrome's own pages and the Web Store do not allow extensions. */
+    if (!fromShortcut && !frameId) chrome.runtime.openOptionsPage();
+    return;
+  }
+  chrome.tabs.sendMessage(tab.id, msg, { frameId: frameId || 0 }).catch(function () {});
+}
+
+chrome.action.onClicked.addListener(function (tab) { openOn(tab, 0, false); });
 
 chrome.contextMenus.onClicked.addListener(function (info, tab) {
   if (info.menuItemId !== "pr-open" || !tab) return;
-  chrome.tabs.sendMessage(tab.id, { action: "open" }, { frameId: info.frameId || 0 }).catch(function () {});
+  openOn(tab, info.frameId || 0, false);
 });
 
 chrome.commands.onCommand.addListener(function (command, tab) {
   if (command !== "proofread" || !tab) return;
-  chrome.tabs.sendMessage(tab.id, { action: "open", fromShortcut: true }).catch(function () {});
+  openOn(tab, 0, true);
 });
 
 function reply(sendResponse, promise) {

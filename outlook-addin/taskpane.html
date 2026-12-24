@@ -93,6 +93,14 @@
     <label for="quickReplies">Quick replies (a line with --- between them)</label>
     <textarea id="quickReplies" rows="6"></textarea>
 
+    <h2>Microphone test (for dictation)</h2>
+    <p class="hint">Dictation is not ready yet. This checks if Outlook allows the microphone. The sound is not saved and not sent.</p>
+    <div class="rowbtns">
+      <button id="micHere" class="secondary" type="button">1. Test in this pane</button>
+      <button id="micWindow" class="secondary" type="button">2. Test in a window</button>
+    </div>
+    <div id="micStatus" role="status"></div>
+
     <label for="importFile">Import settings from a file (from the Chrome extension's Export)</label>
     <input id="importFile" type="file" accept="application/json,.json">
 
@@ -109,6 +117,7 @@
   <script src="shared/prompts.js"></script>
   <script src="shared/providers.js"></script>
   <script src="shared/tasks.js"></script>
+  <script src="shared/mictest.js"></script>
   <script src="taskpane.js"></script>
 </body>
 </html>
