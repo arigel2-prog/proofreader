@@ -1,0 +1,25 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Logic, build and simulated Outlook tests
+        run: npm test
+      - name: Tests in a real browser
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+          python3 tests/browser_test.py

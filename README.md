@@ -43,10 +43,12 @@ In the settings, under **My style**, you can describe how you write ("short emai
 
 ## Install the Chrome extension
 
-1. Download `proofreader-chrome.zip` from the [Releases](../../releases) page, or build it (see below).
+1. Build it (see below), or download `proofreader-chrome.zip` from the [Releases](../../releases) page when a release is there.
 2. Extract it to a folder that you keep.
 3. Go to `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and select the folder.
 4. The settings open. Choose your AI and click **Save and test**.
+
+Proofreader runs by itself only on Gmail, Outlook on the web and LinkedIn. On any other site, right-click in a text box and choose **Proofreader**, or click its icon. Chrome then gives it access to that one tab.
 
 Use: click in an email or post box. A **Proofread** button shows in the corner. A small number on it means the free check found mistakes. Click it, or press **Alt+Shift+P**.
 
@@ -83,6 +85,7 @@ Notes:
 npm install
 npm test        # logic tests, a build, and UI tests with a fake Chrome and a fake Outlook
 npm run build   # makes dist/
+python3 tests/browser_test.py   # tests the built extension in a real Chromium (needs: pip install playwright && playwright install chromium)
 ```
 
 Project layout:

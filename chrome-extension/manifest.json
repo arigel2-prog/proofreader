@@ -1,18 +1,58 @@
 {
   "manifest_version": 3,
   "name": "Proofreader",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Checks, rewrites and drafts replies in your own style. Free rules, on-device AI, or your own AI key. Gmail, Outlook on the web, LinkedIn and more.",
-  "permissions": ["storage", "contextMenus", "offscreen"],
-  "host_permissions": ["<all_urls>"],
-  "background": { "service_worker": "background.js" },
+  "permissions": [
+    "storage",
+    "contextMenus",
+    "offscreen",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://api.openai.com/*",
+    "https://api.anthropic.com/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://openrouter.ai/*",
+    "https://api.mistral.ai/*",
+    "https://api.deepseek.com/*",
+    "https://api.groq.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "options_page": "options.html",
-  "action": { "default_title": "Proofreader settings", "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" } },
-  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": {
+    "default_title": "Open Proofreader on this page",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["shared/core.js", "shared/rules.js", "content.js"],
+      "matches": [
+        "https://mail.google.com/*",
+        "https://outlook.office.com/*",
+        "https://outlook.office365.com/*",
+        "https://outlook.live.com/*",
+        "https://outlook.cloud.microsoft/*",
+        "https://www.linkedin.com/*"
+      ],
+      "js": [
+        "shared/core.js",
+        "shared/rules.js",
+        "content.js"
+      ],
       "all_frames": true,
       "match_about_blank": true,
       "run_at": "document_idle"
@@ -20,8 +60,14 @@
   ],
   "commands": {
     "proofread": {
-      "suggested_key": { "default": "Alt+Shift+P" },
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
       "description": "Open Proofreader for the text box you are typing in"
     }
-  }
+  },
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ]
 }

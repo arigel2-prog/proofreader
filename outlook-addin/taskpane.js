@@ -447,6 +447,21 @@
     $("settingsBtn").addEventListener("click", function () { showSettings($("settings").hidden); });
     $("cancelBtn").addEventListener("click", function () { showSettings(false); });
     $("saveBtn").addEventListener("click", saveFromScreen);
+    $("micHere").addEventListener("click", async function () {
+      var st = $("micStatus");
+      var d = (Office.context.mailbox && Office.context.mailbox.diagnostics) || {};
+      st.innerHTML = '<div class="msg"><span class="spin"></span>Listening\u2026 say a few words now.</div>';
+      var r = await AP.testMicrophone(3);
+      st.innerHTML = '<div class="msg ' + (r.ok ? "ok" : "err") + '">' + esc(r.text) + '</div><p class="hint">' + esc((d.hostName || "") + " " + (d.hostVersion || "")) + "</p>";
+    });
+    $("micWindow").addEventListener("click", function () {
+      var url = new URL("mictest.html", location.href).href;
+      Office.context.ui.displayDialogAsync(url, { height: 45, width: 30 }, function (r) {
+        if (r.status !== Office.AsyncResultStatus.Succeeded) {
+          $("micStatus").innerHTML = '<div class="msg err">Outlook did not open the window: ' + esc((r.error && r.error.message) || "") + "</div>";
+        }
+      });
+    });
     $("provider").addEventListener("change", function () { capture(); showProvider($("provider").value); });
     $("importFile").addEventListener("change", function () {
       var f = $("importFile").files[0];
