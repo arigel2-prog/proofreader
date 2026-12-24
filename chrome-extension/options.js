@@ -50,6 +50,76 @@
     if (p.id === "chrome") checkChrome();
   }
 
+  /* ---------- Dictation and translation ---------- */
+  AP.SPEECH.forEach(function (p) {
+    var o = document.createElement("option");
+    o.value = p.id; o.textContent = p.label;
+    $("speechProvider").appendChild(o);
+  });
+
+  function captureSpeech() {
+    var id = $("speechProvider").dataset.current;
+    if (!id) return;
+    var p = AP.speechProvider(id);
+    if (p.key) S.keys[p.key] = $("speechKey").value.trim();
+    if (p.models) S.speechModels[id] = $("speechModel").value.trim();
+    if (p.own) S.speechBase = $("speechBase").value.trim();
+  }
+
+  function showSpeech(id) {
+    var p = AP.speechProvider(id);
+    $("speechProvider").value = p.id;
+    $("speechProvider").dataset.current = p.id;
+    $("speechHelp").textContent = p.help;
+    $("speechKeyBox").hidden = !p.key;
+    $("speechKey").value = p.key ? S.keys[p.key] || "" : "";
+    $("speechBaseBox").hidden = !p.own;
+    $("speechBase").value = S.speechBase || p.base || "";
+    $("speechModelBox").hidden = !p.models;
+    $("speechModel").value = S.speechModels[p.id] || (p.models && p.models[0]) || "";
+    $("speechWarn").hidden = p.kind === "off" || AP.speechConfig(Object.assign({}, S, { speechProvider: p.id })).local;
+  }
+
+  /* The two key boxes can hold the same key. The box that changed last wins. */
+  $("speechProvider").addEventListener("change", function () { capture(); captureSpeech(); showSpeech($("speechProvider").value); });
+  $("speechKey").addEventListener("input", function () {
+    var p = AP.speechProvider($("speechProvider").value);
+    if (!p.key) return;
+    S.keys[p.key] = this.value.trim();
+    if ($("provider").value === p.key) $("apiKey").value = this.value;
+  });
+  $("apiKey").addEventListener("input", function () {
+    var p = AP.speechProvider($("speechProvider").value);
+    if (p.key && p.key === $("provider").value) $("speechKey").value = this.value;
+  });
+
+  async function checkTranslator() {
+    var st = $("transStatus");
+    var dl = $("transDownload");
+    dl.hidden = true;
+    $("transBox").hidden = $("translateWith").value !== "chrome";
+    if ($("transBox").hidden) return;
+    if (typeof Translator === "undefined") { st.textContent = "This Chrome has no private translation. Update Chrome, or choose the AI."; return; }
+    try {
+      var a = await Translator.availability({ sourceLanguage: "en", targetLanguage: "he" });
+      var b = await Translator.availability({ sourceLanguage: "he", targetLanguage: "en" });
+      if (a === "available" && b === "available") st.textContent = "Ready. Nothing leaves this computer.";
+      else if (a === "unavailable" || b === "unavailable") st.textContent = "Not possible on this computer. Choose the AI.";
+      else { st.textContent = "Not downloaded yet. You download it one time only."; dl.hidden = false; }
+    } catch (e) { st.textContent = "Could not check: " + (e.message || e); }
+  }
+  $("translateWith").addEventListener("change", checkTranslator);
+  $("transDownload").addEventListener("click", async function () {
+    $("transDownload").disabled = true;
+    $("transStatus").textContent = "Downloading\u2026";
+    try {
+      (await Translator.create({ sourceLanguage: "en", targetLanguage: "he" })).destroy();
+      (await Translator.create({ sourceLanguage: "he", targetLanguage: "en" })).destroy();
+      checkTranslator();
+    } catch (e) { $("transStatus").textContent = "The download did not work: " + (e.message || e) + " Click Download again."; $("transDownload").hidden = false; }
+    $("transDownload").disabled = false;
+  });
+
   $("provider").addEventListener("change", function () {
     capture();
     showProvider($("provider").value);
@@ -97,17 +167,21 @@
   });
 
   /* ---------- Load and save ---------- */
-  var FIELDS = ["profile", "keep", "typos", "signatureStarts", "hideWords", "quickReplies", "mode"];
+  var FIELDS = ["profile", "keep", "typos", "signatureStarts", "hideWords", "quickReplies", "mode", "translateWith"];
 
   chrome.storage.local.get({ settings: {} }, function (d) {
     S = AP.prepare(d.settings || {});
     FIELDS.forEach(function (f) { $(f).value = S[f] || ""; });
     $("hidePrivate").checked = S.hidePrivate !== false;
     showProvider(S.provider);
+    showSpeech(S.speechProvider);
+    checkTranslator();
   });
 
   function collect() {
     capture();
+    captureSpeech();
+    S.speechProvider = $("speechProvider").value;
     S.provider = $("provider").value;
     FIELDS.forEach(function (f) { S[f] = $(f).value; });
     S.hidePrivate = $("hidePrivate").checked;
@@ -123,10 +197,12 @@
 
   /* A custom AI address needs access to that one address. Chrome asks the person. */
   function askForAddress() {
-    if ($("provider").value !== "custom") return Promise.resolve(true);
-    var origin;
-    try { origin = new URL($("baseUrl").value.trim()).origin + "/*"; } catch (e) { return Promise.resolve(true); }
-    return chrome.permissions.request({ origins: [origin] }).catch(function () { return false; });
+    var origins = [];
+    if ($("provider").value === "custom") origins.push($("baseUrl").value);
+    if ($("speechProvider").value === "own") origins.push($("speechBase").value);
+    origins = origins.map(function (u) { try { return new URL(u.trim()).protocol + "//" + new URL(u.trim()).hostname + "/*"; } catch (e) { return ""; } }).filter(Boolean);
+    if (!origins.length) return Promise.resolve(true);
+    return chrome.permissions.request({ origins: origins }).catch(function () { return false; });
   }
 
   $("test").addEventListener("click", function () {
@@ -153,7 +229,7 @@
   $("export").addEventListener("click", function () {
     var d = collect();
     var out = {};
-    Object.keys(d).forEach(function (k) { if (k !== "keys") out[k] = d[k]; });
+    Object.keys(d).forEach(function (k) { if (k !== "keys" && k !== "speechConsent") out[k] = d[k]; });
     var blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -172,7 +248,11 @@
       S = AP.prepare(Object.assign({}, S, d, { keys: keys }));
       FIELDS.forEach(function (k) { $(k).value = S[k] || ""; });
       $("hidePrivate").checked = S.hidePrivate !== false;
+      $("provider").dataset.current = "";
+      $("speechProvider").dataset.current = "";
       showProvider(S.provider);
+      showSpeech(S.speechProvider);
+      checkTranslator();
       return save();
     }).then(function () { show("Imported and saved. Add your API key if this computer needs one.", true); })
       .catch(function () { show("That file could not be read.", false); });

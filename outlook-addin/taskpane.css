@@ -7,7 +7,7 @@ section{padding:0 14px 14px}
 #settings{padding-top:6px}
 h2{font-size:14px;color:#1f4e5f;margin:16px 0 4px}
 .tabs{display:flex;margin:0 -14px 10px;border-bottom:1px solid #e3e8ea}
-.tab{flex:1;padding:9px 4px;border:0;border-bottom:2px solid transparent;background:#fff;cursor:pointer;font:inherit;font-size:13px;color:#4b5a5f}
+.tab{flex:1 1 auto;padding:9px 2px;border:0;border-bottom:2px solid transparent;background:#fff;cursor:pointer;font:inherit;font-size:13px;color:#4b5a5f}
 .tab.on{border-bottom-color:#1f4e5f;color:#1f4e5f;font-weight:700}
 button.primary,button.secondary{padding:9px 12px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
 .primary{background:#1f4e5f;color:#fff;border:0}.primary:disabled{opacity:.5;cursor:default}
@@ -44,3 +44,8 @@ textarea{resize:vertical}
 #settingsStatus{margin-top:12px;min-height:20px}
 .spin{display:inline-block;width:14px;height:14px;margin-right:8px;border:2px solid #c9d3d6;border-top-color:#1f4e5f;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px}
 @keyframes s{to{transform:rotate(360deg)}}
+.read{max-height:300px;overflow:auto;margin-top:8px;padding:9px 11px;border:1px solid #c9d3d6;border-radius:8px;white-space:pre-wrap;line-height:1.5}
+.link{background:none;border:0;color:#1f4e5f;text-decoration:underline;cursor:pointer;padding:6px 0;font:inherit;font-size:12.5px}
+textarea.big{min-height:170px;line-height:1.45}
+.recdot{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:#c4281a;animation:b 1s infinite}
+@keyframes b{50%{opacity:.25}}

@@ -19,6 +19,8 @@
       <button class="tab on" data-tab="check" type="button">Check</button>
       <button class="tab" data-tab="rewrite" type="button">Rewrite</button>
       <button class="tab" data-tab="reply" type="button">Reply</button>
+      <button class="tab" data-tab="translate" type="button">Translate</button>
+      <button class="tab" data-tab="dictate" type="button">Dictate</button>
       <button class="tab" data-tab="quick" type="button">Quick</button>
     </nav>
 
@@ -40,11 +42,25 @@
       <textarea id="replyEmail" rows="5" placeholder="In a reply, the earlier email shows here. You can also paste an email."></textarea>
       <div class="lbl">What do you want to say? (optional)</div>
       <textarea id="replyNotes" rows="3" placeholder="For example: yes, valuation booked for Tuesday, need bank statements"></textarea>
+      <label class="lbl" for="replyLang">Reply language</label>
+      <select id="replyLang"><option value="auto">Their language</option><option value="en">English</option><option value="he">Hebrew</option></select>
       <div class="lbl">Style</div>
       <div class="chips" data-for="reply"></div>
       <button id="replyBtn" class="primary wide" type="button">Draft reply</button>
       <div id="replyResult"></div>
     </div>
+
+    <div class="pane" data-pane="translate" hidden>
+      <div class="lbl">What I wrote</div>
+      <button id="transMine" class="primary wide" type="button">Translate my text</button>
+      <div id="transMineResult"></div>
+      <div class="lbl" style="margin-top:18px">The email I received</div>
+      <textarea id="transEmail" rows="5" dir="auto" placeholder="In a reply, the earlier email shows here. You can also paste an email."></textarea>
+      <button id="transTheirs" class="secondary wide" type="button">Translate this email</button>
+      <div id="transTheirsResult"></div>
+    </div>
+
+    <div class="pane" data-pane="dictate" hidden><div id="dictateBox"></div></div>
 
     <div class="pane" data-pane="quick" hidden>
       <p class="msg">Click one to add it where your cursor is. No AI is used.</p>
@@ -73,6 +89,15 @@
     </div>
     <label class="check"><input id="hidePrivate" type="checkbox"> Hide private details from a cloud AI when it rewrites or drafts</label>
 
+    <h2>Dictation (I speak, it types)</h2>
+    <label for="speechProvider">Speech service</label>
+    <select id="speechProvider"></select>
+    <p class="hint" id="speechHelp"></p>
+    <div id="speechWarn" class="flags" hidden><b>Warning:</b> your voice recording goes to this company. Proofreader cannot hide names or amounts in sound. It never saves the recording.</div>
+    <div id="speechKeyBox"><label for="speechKey">API key</label><input id="speechKey" type="password" autocomplete="off"><p class="hint">This is the same key as above for this company.</p></div>
+    <div id="speechBaseBox"><label for="speechBase">Address of my speech server</label><input id="speechBase" type="text" autocomplete="off"></div>
+    <div id="speechModelBox"><label for="speechModel">Speech model</label><input id="speechModel" type="text" autocomplete="off"></div>
+
     <h2>When to check</h2>
     <label class="check"><input id="autoCheck" type="checkbox"> Free check while I write (no AI, no cost)</label>
     <label class="check"><input id="aiWhileWriting" type="checkbox"> Also use the AI while I write (uses credits)</label>
@@ -94,7 +119,7 @@
     <textarea id="quickReplies" rows="6"></textarea>
 
     <h2>Microphone test (for dictation)</h2>
-    <p class="hint">Dictation is not ready yet. This checks if Outlook allows the microphone. The sound is not saved and not sent.</p>
+    <p class="hint">This checks if Outlook allows the microphone. The sound is not saved and not sent.</p>
     <div class="rowbtns">
       <button id="micHere" class="secondary" type="button">1. Test in this pane</button>
       <button id="micWindow" class="secondary" type="button">2. Test in a window</button>
@@ -117,6 +142,8 @@
   <script src="shared/prompts.js"></script>
   <script src="shared/providers.js"></script>
   <script src="shared/tasks.js"></script>
+  <script src="shared/speech.js"></script>
+  <script src="shared/dictate.js"></script>
   <script src="shared/mictest.js"></script>
   <script src="taskpane.js"></script>
 </body>

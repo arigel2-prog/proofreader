@@ -11,6 +11,8 @@ Proofreader is a Chrome extension and an Outlook add-in. Read README.md and PRIV
 - API keys must go only to the provider that the person chose. Content scripts must never get them.
 - Text from emails and from AI answers is untrusted. It must be escaped before it goes into HTML.
 - Applying a change must never alter the signature or the earlier emails in a thread.
+- Sound must never be saved, and must never go to a cloud service before the person agrees.
+- The private translation and private dictation must never fall back to a cloud service.
 - The check on Send must never block an email because of an error in Proofreader.
 - `outlook-addin/launchevent.js` runs in an old JavaScript engine. No DOM.
 - Put no personal data, names of real clients or keys in this repository.

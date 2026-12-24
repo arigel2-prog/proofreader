@@ -96,6 +96,9 @@
     document.querySelectorAll(".pane").forEach(function (p) { p.hidden = p.getAttribute("data-pane") !== name; });
     if (name === "reply") prepareReply();
     if (name === "quick") showQuick();
+    if (name === "translate") prepareTranslate();
+    if (dictation && name !== "dictate") { dictation.close(); dictation = null; }
+    if (name === "dictate" && !dictation) showDictation();
     if (name === "check") writing = false;
   }
 
@@ -258,19 +261,19 @@
     }
   }
 
-  function showWritten(out, r, original, label) {
-    out.innerHTML = '<div class="lbl">You can edit it here before you use it.</div><textarea class="out"></textarea>' +
+  function showWritten(out, r, original, label, both) {
+    out.innerHTML = '<div class="lbl">You can edit it here before you use it.</div><textarea class="out" dir="auto"></textarea>' +
       (r.notes.length ? '<div class="notes">' + r.notes.map(function (n) { return "<div>\u2022 " + esc(n) + "</div>"; }).join("") + "</div>" : "") +
       privacyLine(r.hidden) +
-      '<div class="rowbtns"><button class="primary" data-use type="button">' + label + '</button><button class="secondary" data-cancel type="button">Cancel</button></div>';
+      '<div class="rowbtns"><button class="primary" data-use type="button">' + label + "</button>" + (both ? '<button class="secondary" data-both type="button">Use both languages</button>' : "") + '<button class="secondary" data-cancel type="button">Cancel</button></div>';
     var ta = out.querySelector("textarea");
     ta.value = r.text;
     out.querySelector("[data-cancel]").addEventListener("click", function () { writing = false; out.innerHTML = ""; });
-    out.querySelector("[data-use]").addEventListener("click", async function () {
+    async function put(text) {
       try {
         var now = await getHtml();
         if (textOf(now) !== original) { out.innerHTML = '<div class="msg">You changed the email in the meantime. Try again.</div>'; writing = false; return; }
-        var res = AP.replaceAllHtml(now, ta.value.replace(/\r\n?/g, "\n").trim());
+        var res = AP.replaceAllHtml(now, text.replace(/\r\n?/g, "\n").trim());
         if (!res.ok) throw new Error("Could not put the text in.");
         await setHtml(res.html);
         var p = await getPlain();
@@ -281,6 +284,118 @@
         writing = false;
         out.innerHTML = '<div class="msg err">' + esc(e.message || e) + "</div>";
       }
+    }
+    out.querySelector("[data-use]").addEventListener("click", function () { put(ta.value); });
+    var bb = out.querySelector("[data-both]");
+    if (bb) bb.addEventListener("click", function () { put(AP.bothLanguages(original, ta.value)); });
+  }
+
+  /* ---------- Translate ---------- */
+  function langName(l) { return AP.LANGS[l]; }
+  function otherLang(t) { return AP.isHebrew(t) ? "en" : "he"; }
+
+  async function prepareTranslate() {
+    if (S.provider === "rules") $("transMineResult").innerHTML = needsAi("Translation");
+    if ($("transEmail").value.trim()) return;
+    try { var t = AP.threadOf(await getRawText()); if (t) $("transEmail").value = t.slice(0, 15000); } catch (e) {}
+  }
+
+  async function names() {
+    var list = [];
+    (await recipients()).forEach(function (r) { if (r.displayName) list.push(r.displayName); if (r.emailAddress) list.push(r.emailAddress); });
+    return list;
+  }
+
+  async function translateMine() {
+    var out = $("transMineResult");
+    if (S.provider === "rules") { out.innerHTML = needsAi("Translation"); return; }
+    writing = true;
+    try {
+      var text = textOf(await getHtml());
+      if (!text.trim()) { writing = false; out.innerHTML = '<div class="msg">There is no text to translate yet.</div>'; return; }
+      var to = otherLang(text);
+      out.innerHTML = '<div class="msg"><span class="spin"></span>Translating to ' + langName(to) + "\u2026</div>";
+      showWritten(out, await AP.translateText(S, text, to, { names: await names() }), text, "Replace my text", true);
+    } catch (e) {
+      writing = false;
+      out.innerHTML = '<div class="msg err">' + esc(e.message || e) + "</div>";
+    }
+  }
+
+  async function translateTheirs() {
+    var out = $("transTheirsResult");
+    if (S.provider === "rules") { out.innerHTML = needsAi("Translation"); return; }
+    var text = $("transEmail").value;
+    if (!text.trim()) { out.innerHTML = '<div class="msg">Paste the email first.</div>'; return; }
+    var to = otherLang(text);
+    out.innerHTML = '<div class="msg"><span class="spin"></span>Translating to ' + langName(to) + "\u2026</div>";
+    try {
+      var r = await AP.translateText(S, text, to, { names: await names() });
+      out.innerHTML = '<div class="read" dir="auto">' + esc(r.text) + "</div>" +
+        (r.notes.length ? '<div class="notes">' + r.notes.map(function (n) { return "<div>\u2022 " + esc(n) + "</div>"; }).join("") + "</div>" : "") + privacyLine(r.hidden);
+    } catch (e) { out.innerHTML = '<div class="msg err">' + esc(e.message || e) + "</div>"; }
+  }
+
+  /* ---------- Dictate ---------- */
+  var dictation = null;
+
+  function insertText(text) {
+    return call(function (cb) {
+      if (AP.hasRtl(text)) item().body.setSelectedDataAsync(AP.textToHtml(text), { coercionType: Office.CoercionType.Html }, cb);
+      else item().body.setSelectedDataAsync(text, { coercionType: Office.CoercionType.Text }, cb);
+    }).catch(function () { throw new Error("Click in the email first, then try again. You can also click Copy."); });
+  }
+
+  function saveSome(changes) {
+    Object.keys(changes).forEach(function (k) { S[k] = changes[k]; });
+    return saveSettings();
+  }
+
+  function showDictation() {
+    dictation = AP.mountDictation($("dictateBox"), {
+      settings: S,
+      save: saveSome,
+      clean: function (spoken) { return AP.cleanDictation(S, spoken); },
+      use: insertText,
+      onMicBlocked: function (box) {
+        box.innerHTML = '<div class="info">Outlook does not let this pane use the microphone. Try a separate window.</div>' +
+          '<button class="primary wide" type="button" data-win>Open the dictation window</button>';
+        box.querySelector("[data-win]").addEventListener("click", openDictationWindow);
+      }
+    });
+  }
+
+  /* Some Outlook versions block the microphone in the pane but not in a separate window.
+     The window gets the settings by message. They never go in its web address. */
+  function openDictationWindow() {
+    var box = $("dictateBox");
+    if (!Office.context.requirements.isSetSupported("DialogApi", "1.2")) {
+      box.innerHTML = '<div class="info">This Outlook cannot open the dictation window. Use the dictation in the Chrome extension, then click Copy.</div>';
+      return;
+    }
+    Office.context.ui.displayDialogAsync(new URL("dictate.html", location.href).href, { height: 65, width: 30 }, function (r) {
+      if (r.status !== Office.AsyncResultStatus.Succeeded) {
+        box.innerHTML = '<div class="msg err">Outlook did not open the window. ' + esc((r.error && r.error.message) || "") + "</div>";
+        return;
+      }
+      var win = r.value;
+      win.addEventHandler(Office.EventType.DialogMessageReceived, function (arg) {
+        var m;
+        try { m = JSON.parse(arg.message); } catch (e) { return; }
+        if (m.type === "ready") win.messageChild(JSON.stringify({ type: "settings", settings: S }));
+        if (m.type === "save") {
+          if (m.changes && typeof m.changes === "object") {
+            var ok = {};
+            ["speechConsent", "speechLang"].forEach(function (k) { if (typeof m.changes[k] === "string") ok[k] = m.changes[k]; });
+            saveSome(ok).catch(function () {});
+          }
+        }
+        if (m.type === "text") {
+          insertText(String(m.text || "")).then(function () { win.close(); }, function (e) {
+            win.messageChild(JSON.stringify({ type: "error", message: e.message }));
+          });
+        }
+      });
     });
   }
 
@@ -330,6 +445,7 @@
         draft: draft,
         from: to[0] ? (to[0].displayName || "") : "",
         subject: await subject(),
+        lang: $("replyLang").value,
         style: replyStyle,
         names: names
       });
@@ -387,6 +503,29 @@
     $("modelList").innerHTML = (p.models || []).map(function (m) { return '<option value="' + esc(m) + '">'; }).join("");
   }
 
+  function captureSpeech() {
+    var id = $("speechProvider").dataset.current;
+    if (!id) return;
+    var p = AP.speechProvider(id);
+    if (p.key) S.keys[p.key] = $("speechKey").value.trim();
+    if (p.models) S.speechModels[id] = $("speechModel").value.trim();
+    if (p.own) S.speechBase = $("speechBase").value.trim();
+  }
+
+  function showSpeech(id) {
+    var p = AP.speechProvider(id === "chrome" ? "off" : id);
+    $("speechProvider").value = p.id;
+    $("speechProvider").dataset.current = p.id;
+    $("speechHelp").textContent = p.help;
+    $("speechKeyBox").hidden = !p.key;
+    $("speechKey").value = p.key ? S.keys[p.key] || "" : "";
+    $("speechBaseBox").hidden = !p.own;
+    $("speechBase").value = S.speechBase || p.base || "";
+    $("speechModelBox").hidden = !p.models;
+    $("speechModel").value = S.speechModels[p.id] || (p.models && p.models[0]) || "";
+    $("speechWarn").hidden = p.kind === "off" || AP.speechConfig(Object.assign({}, S, { speechProvider: p.id })).local;
+  }
+
   function fillSettings() {
     FIELDS.forEach(function (f) { $(f).value = S[f] || ""; });
     CHECKS.forEach(function (f) { $(f).checked = S[f] !== false && !!S[f]; });
@@ -394,9 +533,12 @@
     $("autoCheck").checked = S.autoCheck !== false;
     $("checkOnSend").checked = S.checkOnSend !== false;
     showProvider(S.provider);
+    showSpeech(S.speechProvider);
   }
 
   function showSettings(show) {
+    if (dictation) { dictation.close(); dictation = null; }
+    if (!show && current === "dictate") showTab("check");
     if (show) fillSettings();
     $("settings").hidden = !show;
     $("main").hidden = show;
@@ -405,7 +547,11 @@
   async function saveFromScreen() {
     var st = $("settingsStatus");
     capture();
+    captureSpeech();
     S.provider = $("provider").value;
+    S.speechProvider = $("speechProvider").value;
+    /* This version of Outlook has no private translation. */
+    S.translateWith = "ai";
     FIELDS.forEach(function (f) { S[f] = $(f).value; });
     CHECKS.forEach(function (f) { S[f] = $(f).checked; });
     S = AP.prepare(S);
@@ -432,6 +578,13 @@
       o.textContent = p.label;
       $("provider").appendChild(o);
     });
+    AP.SPEECH.forEach(function (p) {
+      if (p.chromeOnly) return;
+      var o = document.createElement("option");
+      o.value = p.id;
+      o.textContent = p.label;
+      $("speechProvider").appendChild(o);
+    });
     loadSettings();
 
     document.querySelectorAll(".tab").forEach(function (b) {
@@ -444,6 +597,19 @@
       runCheck(true);
     });
     $("replyBtn").addEventListener("click", draftReply);
+    $("transMine").addEventListener("click", translateMine);
+    $("transTheirs").addEventListener("click", translateTheirs);
+    $("speechProvider").addEventListener("change", function () { capture(); captureSpeech(); showSpeech($("speechProvider").value); });
+    $("speechKey").addEventListener("input", function () {
+      var p = AP.speechProvider($("speechProvider").value);
+      if (!p.key) return;
+      S.keys[p.key] = this.value.trim();
+      if ($("provider").value === p.key) $("apiKey").value = this.value;
+    });
+    $("apiKey").addEventListener("input", function () {
+      var p = AP.speechProvider($("speechProvider").value);
+      if (p.key && p.key === $("provider").value) $("speechKey").value = this.value;
+    });
     $("settingsBtn").addEventListener("click", function () { showSettings($("settings").hidden); });
     $("cancelBtn").addEventListener("click", function () { showSettings(false); });
     $("saveBtn").addEventListener("click", saveFromScreen);
@@ -471,6 +637,7 @@
         delete d.keys;
         capture();
         S = AP.prepare(Object.assign({}, S, d, { keys: S.keys }));
+        $("speechProvider").dataset.current = "";
         fillSettings();
         $("settingsStatus").innerHTML = '<span class="ok">Imported. Check the AI choice, then click Save and test.</span>';
       }).catch(function () { $("settingsStatus").innerHTML = '<span class="err">That file could not be read.</span>'; });
@@ -487,6 +654,7 @@
       Office.context.mailbox.addHandlerAsync(Office.EventType.ItemChanged, function () {
         auto.lastSeen = null; auto.lastChecked = null; last = null; writing = false;
         $("checkResult").innerHTML = ""; $("replyEmail").value = ""; $("replyResult").innerHTML = ""; $("rewriteResult").innerHTML = "";
+        $("transEmail").value = ""; $("transMineResult").innerHTML = ""; $("transTheirsResult").innerHTML = "";
         setStatus("");
       });
     } catch (e) {}

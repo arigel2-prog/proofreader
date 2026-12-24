@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Proofreader",
-  "version": "2.1.0",
-  "description": "Checks, rewrites and drafts replies in your own style. Free rules, on-device AI, or your own AI key. Gmail, Outlook on the web, LinkedIn and more.",
+  "version": "2.2.0",
+  "description": "Checks, rewrites, translates and drafts emails in your own style, and types what you say. Free rules, on-device AI, or your own AI key.",
   "permissions": [
     "storage",
     "contextMenus",

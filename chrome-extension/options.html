@@ -50,6 +50,27 @@
   </section>
 
   <section>
+    <h2>Dictation (I speak, it types)</h2>
+    <label for="speechProvider">Speech service</label>
+    <select id="speechProvider"></select>
+    <p class="hint" id="speechHelp"></p>
+    <div id="speechWarn" class="box" hidden><b>Warning:</b> your voice recording goes to this company. Proofreader cannot hide names or amounts in sound. It never saves the recording.</div>
+    <div id="speechKeyBox"><label for="speechKey">API key</label><input id="speechKey" type="password" autocomplete="off"><p class="hint">This is the same key as in part 1 for this company.</p></div>
+    <div id="speechBaseBox"><label for="speechBase">Address of my speech server</label><input id="speechBase" type="text" autocomplete="off" placeholder="http://localhost:8000/v1"></div>
+    <div id="speechModelBox"><label for="speechModel">Speech model</label><input id="speechModel" type="text" autocomplete="off"></div>
+  </section>
+
+  <section>
+    <h2>Translation (English and Hebrew)</h2>
+    <label for="translateWith">Translate with</label>
+    <select id="translateWith">
+      <option value="ai">The AI from part 1 (better, private details are hidden)</option>
+      <option value="chrome">Chrome on this computer (free, private, simpler)</option>
+    </select>
+    <div id="transBox" class="box"><p id="transStatus" class="hint">Checking…</p><button class="secondary" id="transDownload" type="button" hidden>Download the private translation</button></div>
+  </section>
+
+  <section>
     <h2>2. My style (private, stays on this computer)</h2>
     <label for="profile">How I write</label>
     <textarea id="profile" rows="7" placeholder="For example: I write short emails, often under 10 words. I do not use greetings. I sign off 'Kind regards' and my first name on the next line. UK English. Never add exclamation marks."></textarea>
@@ -95,7 +116,7 @@
     <h2>How to use it</h2>
     <ol>
       <li>Click in an email or post box. A <b>Proofread</b> button shows in the corner. A small number on it means the free check found mistakes.</li>
-      <li>Click it, or press <b>Alt+Shift+P</b>. The panel has four parts: <b>Check</b>, <b>Rewrite</b>, <b>Reply</b> and <b>Quick replies</b>.</li>
+      <li>Click it, or press <b>Alt+Shift+P</b>. The panel has six parts: <b>Check</b>, <b>Rewrite</b>, <b>Reply</b>, <b>Translate</b>, <b>Dictate</b> and <b>Quick</b> replies.</li>
       <li>To draft a reply, open the email (or select its text), click in your reply box, then click <b>Reply</b>.</li>
     </ol>
   </section>
@@ -106,6 +127,7 @@
 <script src="shared/prompts.js"></script>
 <script src="shared/providers.js"></script>
 <script src="shared/tasks.js"></script>
+<script src="shared/speech.js"></script>
 <script src="options.js"></script>
 </body>
 </html>

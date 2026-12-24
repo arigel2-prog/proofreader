@@ -27,7 +27,7 @@
     ".x{background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 2px}",
     ".gear{background:none;border:1px solid rgba(255,255,255,.6);border-radius:6px;color:#fff;font-size:12px;cursor:pointer;padding:2px 8px;margin-right:10px;vertical-align:2px}",
     ".tabs{display:flex;border-bottom:1px solid #e3e8ea}",
-    ".tab{flex:1;padding:9px 4px;border:0;border-bottom:2px solid transparent;background:#fff;cursor:pointer;font-size:12.5px;color:#4b5a5f}",
+    ".tab{flex:1 1 auto;padding:9px 3px;border:0;border-bottom:2px solid transparent;background:#fff;cursor:pointer;font-size:12.5px;color:#4b5a5f}",
     ".tab.on{border-bottom-color:#1f4e5f;color:#1f4e5f;font-weight:700}",
     ".body{padding:10px 14px;overflow:auto;flex:1}",
     ".msg{padding:8px 2px;color:#333;line-height:1.45}",
@@ -51,6 +51,9 @@
     ".chip{padding:5px 10px;border:1px solid #c9d3d6;border-radius:999px;background:#fff;cursor:pointer;font-size:12.5px;color:#1a1a1a}",
     ".chip.on{background:#1f4e5f;border-color:#1f4e5f;color:#fff;font-weight:600}",
     "textarea{width:100%;padding:8px 10px;border:1px solid #c9d3d6;border-radius:8px;font-size:13.5px;line-height:1.45;resize:vertical;color:#1a1a1a;font-family:inherit}",
+    "select{width:100%;padding:7px 9px;border:1px solid #c9d3d6;border-radius:8px;font-size:13px;background:#fff;color:#1a1a1a}",
+    ".read{max-height:220px;overflow:auto;padding:9px 11px;border:1px solid #c9d3d6;border-radius:8px;white-space:pre-wrap;line-height:1.5}",
+    ".wide{width:100%;margin-top:8px}",
     "textarea.big{min-height:170px}textarea.small{min-height:56px}",
     "label.cb{display:flex;gap:7px;align-items:center;font-size:12.5px;color:#4b5a5f;margin:4px 0 6px}",
     ".preview{max-height:90px;overflow:auto;padding:7px 9px;border:1px dashed #c9d3d6;border-radius:8px;font-size:12px;color:#4b5a5f;white-space:pre-wrap}",
@@ -208,7 +211,7 @@
     panel.innerHTML =
       '<div class="head"><span><b>Proofreader</b><small>' + esc(label) + '</small></span><span><button class="gear" data-settings type="button">Settings</button><button class="x" type="button" title="Close">\u00d7</button></span></div>' +
       '<div class="tabs">' +
-      [["check", "Check"], ["rewrite", "Rewrite"], ["reply", "Reply"], ["quick", "Quick replies"]].map(function (t) {
+      [["check", "Check"], ["rewrite", "Rewrite"], ["reply", "Reply"], ["translate", "Translate"], ["dictate", "Dictate"], ["quick", "Quick"]].map(function (t) {
         return '<button class="tab' + (tab === t[0] ? " on" : "") + '" data-tab="' + t[0] + '" type="button">' + t[1] + "</button>";
       }).join("") + "</div>" +
       '<div class="body">' + bodyHtml + "</div>" + (footHtml ? '<div class="foot">' + footHtml + "</div>" : "");
@@ -231,6 +234,8 @@
     if (which === "check") return showCheck();
     if (which === "rewrite") return showRewrite();
     if (which === "reply") return showReply();
+    if (which === "translate") return showTranslate();
+    if (which === "dictate") return showDictate();
     return showQuick();
   }
 
@@ -345,20 +350,23 @@
     });
   }
 
-  function showResult(el, original, r, top, actionLabel, again) {
-    shell(top + '<div class="lbl">You can edit it here before you use it.</div><textarea class="big" data-out></textarea>' +
+  function showResult(el, original, r, top, actionLabel, again, both) {
+    shell(top + '<div class="lbl">You can edit it here before you use it.</div><textarea class="big" dir="auto" data-out></textarea>' +
       (r.notes && r.notes.length ? '<div class="notes">' + r.notes.map(function (n) { return "<div>\u2022 " + esc(n) + "</div>"; }).join("") + "</div>" : "") +
       privacyLine(r.hidden),
-      '<button class="primary" data-use type="button">' + actionLabel + '</button><button class="secondary" data-copy type="button">Copy</button>');
+      '<button class="primary" data-use type="button">' + actionLabel + "</button>" + (both ? '<button class="secondary" data-both type="button">Use both languages</button>' : "") + '<button class="secondary" data-copy type="button">Copy</button>');
     var ta = panel.querySelector("[data-out]");
     ta.value = r.text;
     bindChips(again);
-    panel.querySelector("[data-use]").addEventListener("click", function () {
+    function put(text) {
       if (getText(el) !== original) { shell('<div class="msg">You changed the text in the meantime. Try again.</div>'); return; }
-      var ok = el.tagName === "TEXTAREA" ? AP.replaceAllInTextarea(el, ta.value) : AP.replaceAllInEditable(el, ta.value);
+      var ok = el.tagName === "TEXTAREA" ? AP.replaceAllInTextarea(el, text) : AP.replaceAllInEditable(el, text);
       shell('<div class="msg ' + (ok ? "ok" : "err") + '">' + (ok ? "Done. Press Ctrl+Z to undo." : "Could not put the text in. Use Copy and paste it.") + "</div>");
       updateCount();
-    });
+    }
+    panel.querySelector("[data-use]").addEventListener("click", function () { put(ta.value); });
+    var bb = panel.querySelector("[data-both]");
+    if (bb) bb.addEventListener("click", function () { put(original.trim() + "\n\n" + ta.value.trim()); });
     var copy = panel.querySelector("[data-copy]");
     copy.addEventListener("click", function () {
       navigator.clipboard.writeText(ta.value).then(function () { copy.textContent = "Copied"; }, function () { copy.textContent = "Copy failed"; });
@@ -404,6 +412,7 @@
       h += '<div class="info">I cannot find the email. Select the text of the email on the page, then click Reply again.</div>';
     }
     h += '<div class="lbl">What do you want to say? (optional)</div><textarea class="small" data-notes placeholder="For example: yes, valuation booked for Tuesday, need bank statements"></textarea>' +
+      '<div class="lbl">Reply language</div><select data-lang><option value="auto">Their language</option><option value="en">English</option><option value="he">Hebrew</option></select>' +
       '<div class="lbl">Style</div>' + chipsHtml("clearer");
     shell(h, found ? '<button class="primary" data-draft type="button">Draft reply</button>' : "");
     var style = "clearer";
@@ -415,25 +424,101 @@
     });
     var d = panel.querySelector("[data-draft]");
     if (d) d.addEventListener("click", function () {
-      runReply(found, panel.querySelector("[data-notes]").value, style);
+      runReply(found, panel.querySelector("[data-notes]").value, style, panel.querySelector("[data-lang]").value);
     });
   }
 
-  async function runReply(found, notes, style) {
+  async function runReply(found, notes, style, lang) {
     var el = currentEl;
     var my = ++run;
     var draft = getText(el);
     shell('<div class="msg"><span class="spin"></span>Drafting your reply\u2026</div>');
     var resp = await send({
       action: "reply",
-      data: { email: found.text.slice(0, 12000), from: found.from, notes: notes, draft: draft, style: style, subject: "" }
+      data: { email: found.text.slice(0, 12000), from: found.from, notes: notes, draft: draft, style: style, subject: "", lang: lang }
     });
     if (my !== run || tab !== "reply") return;
     if (!resp.ok) {
       shell('<div class="msg err">' + esc(resp.error) + '</div><button class="link" data-settings type="button">Open settings</button>');
       return;
     }
-    showResult(el, draft, resp.result, chipsHtml(style), "Put in my email", function (st) { runReply(found, notes, st); });
+    showResult(el, draft, resp.result, chipsHtml(style), "Put in my email", function (st) { runReply(found, notes, st, lang); });
+  }
+
+  /* ---------- Translate ---------- */
+  function langName(l) { return l === "he" ? "Hebrew" : "English"; }
+  function otherLang(t) { return AP.isHebrew(t) ? "en" : "he"; }
+
+  function showTranslate() {
+    var el = currentEl;
+    var mine = getText(el);
+    var found = findEmail();
+    var h = settings.provider === "rules" && settings.translateWith !== "chrome"
+      ? '<div class="info">Translation needs an AI, or Chrome\'s free private translation. Choose one in the <button class="link" data-settings type="button">settings</button>.</div>' : "";
+    if (!h) {
+      h = '<div class="lbl">What I wrote</div>' + (mine.trim()
+        ? '<button class="primary wide" data-mine type="button">Translate my text to ' + langName(otherLang(mine)) + "</button>"
+        : '<div class="msg">Write your text in the email first.</div>');
+      h += '<div class="lbl" style="margin-top:16px">The email I received</div>' + (found
+        ? '<div class="preview" dir="auto">' + esc(found.text.trim().slice(0, 300)) + '</div><button class="secondary wide" data-theirs type="button">Read it in ' + langName(otherLang(found.text)) + "</button>"
+        : '<div class="msg">Select the text of the email on the page. Then open Translate again.</div>');
+    }
+    shell(h);
+    var a = panel.querySelector("[data-mine]");
+    if (a) a.addEventListener("click", function () { translateMine(el, mine, otherLang(mine)); });
+    var b = panel.querySelector("[data-theirs]");
+    if (b) b.addEventListener("click", function () { translateTheirs(found, otherLang(found.text)); });
+  }
+
+  function waitText(t) { shell('<div class="msg"><span class="spin"></span>' + t + "</div>"); }
+
+  function showError(e) {
+    shell('<div class="msg err">' + esc(e) + '</div><button class="link" data-settings type="button">Open settings</button>');
+  }
+
+  async function translateMine(el, text, to) {
+    var my = ++run;
+    if (getText(el) !== text) { showTranslate(); return; }
+    waitText("Translating to " + langName(to) + "\u2026");
+    var resp = await send({ action: "translate", text: text, to: to });
+    if (my !== run || tab !== "translate") return;
+    if (!resp.ok) { showError(resp.error); return; }
+    var r = resp.result;
+    showResult(el, text, r, r.local ? '<div class="info">Translated on this computer.</div>' : "", "Replace my text", function () {}, true);
+  }
+
+  async function translateTheirs(found, to) {
+    var my = ++run;
+    var full = found.text.trim();
+    var text = full.slice(0, 15000);
+    waitText("Translating to " + langName(to) + "\u2026");
+    var resp = await send({ action: "translate", text: text, to: to, names: found.from ? [found.from] : [] });
+    if (my !== run || tab !== "translate") return;
+    if (!resp.ok) { showError(resp.error); return; }
+    var r = resp.result;
+    shell('<div class="lbl">Their email in ' + langName(to) + '</div><div class="read" dir="auto">' + esc(r.text) + "</div>" +
+      (full.length > text.length ? '<div class="flags">The email is long. This is only the first part.</div>' : "") +
+      (r.notes.length ? '<div class="notes">' + r.notes.map(function (n) { return "<div>\u2022 " + esc(n) + "</div>"; }).join("") + "</div>" : "") +
+      (r.local ? '<div class="info">Translated on this computer.</div>' : privacyLine(r.hidden)),
+      '<button class="primary" data-reply type="button">Reply</button><button class="secondary" data-copy type="button">Copy</button>');
+    panel.querySelector("[data-reply]").addEventListener("click", function () { openPanel("reply"); });
+    var c = panel.querySelector("[data-copy]");
+    c.addEventListener("click", function () { navigator.clipboard.writeText(r.text).then(function () { c.textContent = "Copied"; }, function () { c.textContent = "Copy failed"; }); });
+  }
+
+  /* ---------- Dictate ---------- */
+  function showDictate() {
+    if (!settings.dictation) {
+      shell('<div class="info">Dictation is off. Choose a speech service in the <button class="link" data-settings type="button">settings</button>. There is a private choice and there are cloud choices.</div>');
+      return;
+    }
+    shell('<div class="msg">Speak, and Proofreader writes clean text in your style. A small window opens, because websites do not let Proofreader use the microphone.</div>' +
+      '<div class="msg">Click in your email first, where the text must go.</div>' +
+      '<button class="primary wide" data-open type="button">Open the dictation window</button>');
+    panel.querySelector("[data-open]").addEventListener("click", async function () {
+      var r = await send({ action: "openDictation" });
+      if (!r.ok) showError(r.error);
+    });
   }
 
   /* ---------- Quick replies (no AI) ---------- */
@@ -468,13 +553,21 @@
         sel.addRange(r);
       }
       var ok = false;
-      try { ok = document.execCommand("insertText", false, text); } catch (e) { ok = false; }
+      try {
+        ok = AP.hasRtl(text) ? document.execCommand("insertHTML", false, AP.textToHtml(text)) : document.execCommand("insertText", false, text);
+      } catch (e) { ok = false; }
       if (!ok) el.appendChild(document.createTextNode(text));
     }
     updateCount();
   }
 
-  chrome.runtime.onMessage.addListener(function (msg) {
+  chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
+    if (msg && msg.action === "insertText") {
+      var there = !!(currentEl && currentEl.isConnected);
+      if (there) { insertAtCaret(String(msg.text || "")); closePanel(); }
+      sendResponse({ ok: there });
+      return;
+    }
     if (!msg || msg.action !== "open") return;
     if (msg.fromShortcut && !document.hasFocus()) return;
     var el = editableRoot(deepActive()) || currentEl;

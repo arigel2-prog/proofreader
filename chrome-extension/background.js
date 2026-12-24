@@ -95,15 +95,46 @@ function reply(sendResponse, promise) {
   return true;
 }
 
+/* Chrome's private translation, on this computer. */
+AP.chromeTranslate = async function (text, from, to) {
+  await ensureOffscreen();
+  var resp = await chrome.runtime.sendMessage({ target: "offscreen", action: "translate", text: text, from: from, to: to });
+  if (!resp || !resp.ok) throw new Error((resp && resp.error) || "Chrome's translation did not answer.");
+  return resp.text;
+};
+
+/* Puts the dictated text where the cursor was. */
+async function insertDictation(msg) {
+  try {
+    var t = await chrome.tabs.update(msg.tab, { active: true });
+    await chrome.windows.update(t.windowId, { focused: true });
+    var r = await chrome.tabs.sendMessage(msg.tab, { action: "insertText", text: msg.text }, { frameId: msg.frame || 0 });
+    if (r && r.ok) return true;
+  } catch (e) {}
+  throw new Error("Your email is not open any more. Click Copy, then paste the text.");
+}
+
 chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
   if (!msg || msg.target === "offscreen") return;
+  if (msg.action === "openDictation" && sender.tab) {
+    return reply(sendResponse, chrome.windows.create({
+      url: "dictate.html?tab=" + sender.tab.id + "&frame=" + (sender.frameId || 0), type: "popup", width: 440, height: 600
+    }).then(function () { return true; }));
+  }
+  if (msg.action === "cleanDictation") {
+    return reply(sendResponse, getSettings().then(function (s) { return AP.cleanDictation(s, msg.text); }));
+  }
+  if (msg.action === "insertDictation") return reply(sendResponse, insertDictation(msg));
+  if (msg.action === "translate") {
+    return reply(sendResponse, getSettings().then(function (s) { return AP.translateText(s, msg.text, msg.to, { names: msg.names }); }));
+  }
   if (msg.action === "settings") {
     return reply(sendResponse, getSettings().then(function (s) {
       /* Content scripts get the settings without the keys. */
       return {
         provider: s.provider, mode: s.mode, typos: s.typos, keep: s.keep, signatureStarts: s.signatureStarts,
         quickReplies: AP.quickReplyList(s), hidePrivate: s.hidePrivate,
-        providerLabel: AP.provider(s.provider).label, local: AP.isLocal(s.provider)
+        providerLabel: AP.provider(s.provider).label, local: AP.isLocal(s.provider), dictation: s.speechProvider !== "off", translateWith: s.translateWith
       };
     }));
   }
